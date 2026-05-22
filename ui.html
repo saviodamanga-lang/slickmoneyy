@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SlickMoney — Controle financeiro inteligente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+<style>
+/* ─── TOKENS (mirror do app) ─── */
+:root {
+  --green:      #3ddc5c;
+  --green-dark: #1e7a35;
+  --green-mid:  #27a844;
+  --green-glow: rgba(61,220,92,.20);
+  --green-glow2:rgba(61,220,92,.07);
+  --black:      #080a09;
+  --dark:       #0f1410;
+  --card:       #141a16;
+  --card2:      #1a2119;
+  --card3:      #1f2a22;
+  --border:     rgba(61,220,92,.12);
+  --border2:    rgba(61,220,92,.06);
+  --text:       #ddeae0;
+  --muted:      #6b8572;
+  --muted2:     #4a6054;
+  --white:      #ffffff;
+  --red:        #f04d4d;
+  --orange:     #f0944d;
+  --blue:       #4d9ef0;
+  --yellow:     #f0d44d;
+}
+ 
+/* ─── RESET ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+ 
+body {
+  background: var(--black);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+ 
+/* ─── NOISE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: .025;
+  pointer-events: none;
+  z-index: 0;
+}
+ 
+/* ─── UTILITY ─── */
+.container { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+.tag {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase;
+  color: var(--green);
+  background: var(--green-glow);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 5px 14px;
+  margin-bottom: 18px;
+}
+.tag-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.3} }
+ 
+/* ─── SCROLL ANIMATIONS ─── */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity .65s cubic-bezier(.22,1,.36,1), transform .65s cubic-bezier(.22,1,.36,1);
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-d1 { transition-delay: .10s; }
+.reveal-d2 { transition-delay: .20s; }
+.reveal-d3 { transition-delay: .30s; }
+ 
+/* ════════════════════════════
+   NAV
+════════════════════════════ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 100;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: rgba(8,10,9,.82);
+  border-bottom: 1px solid var(--border2);
+}
+.nav-inner {
+  display: flex; align-items: center;
+  height: 66px;
+  gap: 24px;
+}
+.nav-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 20px;
+  color: var(--white);
+  letter-spacing: -.5px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.nav-logo span { color: var(--green); }
+ 
+.nav-links {
+  display: flex; gap: 32px;
+  list-style: none;
+  flex: 1; justify-content: center;
+}
+.nav-links a {
+  text-decoration: none;
+  font-size: 14px; font-weight: 500;
+  color: var(--muted);
+  transition: color .2s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute; bottom: -3px; left: 0; right: 100%;
+  height: 1.5px; background: var(--green);
+  transition: right .25s ease;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-links a:hover::after { right: 0; }
+ 
+.nav-actions { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+.btn-ghost {
+  font-size: 14px; font-weight: 500; color: var(--muted);
+  text-decoration: none;
+  transition: color .2s;
+}
+.btn-ghost:hover { color: var(--text); }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--green);
+  color: var(--black);
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 14px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  border: none; cursor: pointer;
+  text-decoration: none;
+  transition: background .2s, transform .2s, box-shadow .2s;
+  box-shadow: 0 0 28px rgba(61,220,92,.22);
+}
+.btn-primary:hover {
+  background: #56f077;
+  transform: translateY(-2px);
+  box-shadow: 0 0 40px rgba(61,220,92,.35);
+}
+.btn-primary:active { transform: translateY(0); }
+ 
+/* ════════════════════════════
+   HERO
+════════════════════════════ */
+#hero {
+  min-height: 100vh;
+  display: flex; align-items: center;
+  padding: 100px 0 80px;
+  position: relative;
+  overflow: hidden;
+}
+ 
+/* radial glow backgrounds */
+#hero::before {
+  content: '';
+  position: absolute;
+  top: -120px; left: 50%; transform: translateX(-50%);
+  width: 900px; height: 600px;
+  background: radial-gradient(ellipse at center, rgba(61,220,92,.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+#hero::after {
+  content: '';
+  position: absolute;
+  bottom: 0; right: -200px;
+  width: 600px; height: 500px;
+  background: radial-gradient(ellipse at center, rgba(61,220,92,.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+ 
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+  position: relative; z-index: 1;
+}
+ 
+.hero-eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+.hero-eyebrow-line {
+  width: 28px; height: 2px;
+  background: linear-gradient(90deg, var(--green), transparent);
+}
+ 
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(36px, 4.5vw, 56px);
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1.08;
+  letter-spacing: -1.5px;
+  margin-bottom: 22px;
+}
+.hero-title .accent { color: var(--green); }
+ 
+.hero-subtitle {
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 480px;
+  margin-bottom: 36px;
+}
+ 
+.hero-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+ 
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: transparent;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500; font-size: 14px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.btn-secondary:hover {
+  border-color: var(--green);
+  background: var(--green-glow);
+  color: var(--green);
+}
+ 
+.hero-trust {
+  margin-top: 24px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; color: var(--muted2);
+}
+.hero-trust-icon { font-size: 14px; }
+ 
+/* Dashboard preview */
+.dashboard-frame {
+  position: relative;
+}
+.dashboard-glow {
+  position: absolute;
+  inset: -40px;
+  background: radial-gradient(ellipse at center, rgba(61,220,92,.1) 0%, transparent 65%);
+  pointer-events: none;
+}
+.dashboard-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 40px 100px rgba(0,0,0,.7), 0 0 0 1px var(--border);
+  position: relative;
+}
+.dashboard-topbar {
+  background: var(--dark);
+  border-bottom: 1px solid var(--border2);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 8px;
+}
+.db-dot { width: 10px; height: 10px; border-radius: 50%; }
+.db-dot.red  { background: #f04d4d; }
+.db-dot.yellow { background: #f0d44d; }
+.db-dot.green  { background: var(--green); }
+.dashboard-url {
+  flex: 1; height: 28px;
+  background: var(--card2);
+  border-radius: 8px;
+  margin-left: 12px;
+  display: flex; align-items: center; padding: 0 12px;
+  gap: 7px;
+  font-size: 11px; color: var(--muted2);
+}
+.lock-icon { font-size: 10px; color: var(--green); }
+ 
+.dashboard-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+ 
+/* mini balance */
+.mini-balance {
+  background: linear-gradient(135deg, #1a4a28, #22883e);
+  border-radius: 16px; padding: 18px;
+  position: relative; overflow: hidden;
+}
+.mini-balance::before {
+  content: '';
+  position: absolute; top: -30px; right: -30px;
+  width: 100px; height: 100px;
+  background: rgba(255,255,255,.05);
+  border-radius: 50%;
+}
+.mini-balance-label { font-size: 11px; color: rgba(255,255,255,.6); margin-bottom: 4px; }
+.mini-balance-amount {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px; font-weight: 800; color: #fff;
+  letter-spacing: -1px; margin-bottom: 12px;
+}
+.mini-stats { display: flex; gap: 10px; }
+.mini-stat {
+  flex: 1; background: rgba(0,0,0,.25);
+  border-radius: 10px; padding: 8px 10px;
+}
+.mini-stat-label { font-size: 9px; color: rgba(255,255,255,.5); margin-bottom: 2px; }
+.mini-stat-val { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: #fff; }
+.mini-stat-val.grn { color: #a8ffb8; }
+.mini-stat-val.red { color: #ff8080; }
+ 
+/* mini chart */
+.mini-chart-card {
+  background: var(--card2);
+  border: 1px solid var(--border2);
+  border-radius: 14px; padding: 14px;
+}
+.mini-chart-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px;
+}
+.mini-chart-title { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--text); }
+.mini-period {
+  font-size: 10px; color: var(--green);
+  background: var(--green-glow);
+  padding: 3px 9px; border-radius: 20px;
+}
+.mini-bars {
+  display: flex; align-items: flex-end;
+  gap: 6px; height: 60px;
+}
+.mini-bar {
+  flex: 1; border-radius: 4px 4px 0 0;
+  background: var(--card3);
+  transition: height .4s ease;
+}
+.mini-bar.hi { background: linear-gradient(180deg, var(--green), var(--green-dark)); }
+ 
+/* mini tx */
+.mini-tx { display: flex; flex-direction: column; gap: 8px; }
+.mini-tx-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card2);
+  border: 1px solid var(--border2);
+  border-radius: 10px; padding: 10px 12px;
+}
+.mini-tx-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+  flex-shrink: 0;
+}
+.mini-tx-name { font-size: 12px; font-weight: 500; color: var(--text); flex: 1; }
+.mini-tx-amount { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; }
+.mini-tx-amount.red { color: var(--red); }
+.mini-tx-amount.grn { color: var(--green); }
+ 
+/* floating badges */
+.float-badge {
+  position: absolute;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  z-index: 5;
+  white-space: nowrap;
+}
+.float-badge.badge-1 { top: -18px; left: -50px; }
+.float-badge.badge-2 { bottom: 30px; right: -50px; }
+.badge-icon { font-size: 18px; }
+.badge-label { font-size: 10px; color: var(--muted); line-height: 1.3; }
+.badge-value { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--white); font-size: 12px; }
+ 
+/* ════════════════════════════
+   QUEM SOMOS
+════════════════════════════ */
+#quem-somos {
+  padding: 120px 0;
+  position: relative;
+}
+#quem-somos::before {
+  content: '';
+  position: absolute; left: 0; top: 50%;
+  width: 500px; height: 500px;
+  background: radial-gradient(ellipse, rgba(61,220,92,.05) 0%, transparent 65%);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.qs-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  position: relative; z-index: 1;
+}
+.qs-section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 800;
+  color: var(--white);
+  letter-spacing: -1px;
+  line-height: 1.1;
+  margin-bottom: 20px;
+}
+.qs-section-title .accent { color: var(--green); }
+.qs-body { font-size: 15px; color: var(--muted); line-height: 1.75; margin-bottom: 28px; }
+ 
+.qs-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.pill {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 100px; padding: 8px 16px;
+  font-size: 13px; color: var(--text);
+  transition: border-color .2s, background .2s;
+}
+.pill:hover { border-color: var(--green); background: var(--green-glow); }
+.pill-icon { font-size: 15px; }
+ 
+.qs-visual {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 20px; padding: 22px;
+  transition: border-color .3s, transform .3s;
+}
+.stat-card:hover { border-color: var(--border); transform: translateY(-4px); }
+.stat-card:nth-child(1) { grid-column: 1 / -1; }
+.stat-number {
+  font-family: 'Syne', sans-serif;
+  font-size: 36px; font-weight: 800;
+  color: var(--green); letter-spacing: -1px;
+  margin-bottom: 4px;
+}
+.stat-label { font-size: 13px; color: var(--muted); }
+ 
+/* ════════════════════════════
+   SLICK AI
+════════════════════════════ */
+#slick-ai {
+  padding: 100px 0;
+  position: relative;
+  overflow: hidden;
+}
+.ai-bg {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, transparent 0%, var(--dark) 20%, var(--dark) 80%, transparent 100%);
+  pointer-events: none;
+}
+.ai-header {
+  text-align: center; margin-bottom: 72px;
+  position: relative; z-index: 1;
+}
+.ai-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(28px, 3.5vw, 46px);
+  font-weight: 800;
+  color: var(--white);
+  letter-spacing: -1.2px;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+.ai-title .accent { color: var(--green); }
+.ai-subtitle { font-size: 15px; color: var(--muted); max-width: 520px; margin: 0 auto; }
+ 
+.ai-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  position: relative; z-index: 1;
+}
+ 
+.ad-card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 24px;
+  padding: 32px 28px;
+  position: relative; overflow: hidden;
+  transition: border-color .3s, transform .35s, box-shadow .35s;
+}
+.ad-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.ad-card:hover { border-color: var(--border); transform: translateY(-6px); box-shadow: 0 24px 60px rgba(0,0,0,.5), 0 0 40px rgba(61,220,92,.06); }
+.ad-card:hover::before { opacity: 1; }
+ 
+.ad-eyebrow {
+  font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--muted2); margin-bottom: 16px;
+}
+.ad-icon-wrap {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  background: var(--green-glow);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  margin-bottom: 20px;
+  transition: box-shadow .3s;
+}
+.ad-card:hover .ad-icon-wrap { box-shadow: 0 0 24px rgba(61,220,92,.2); }
+ 
+.ad-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px; font-weight: 700;
+  color: var(--white);
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+.ad-body { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 24px; }
+ 
+.ad-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--green-glow);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 4px 12px;
+  font-size: 11px; color: var(--green); font-weight: 600;
+}
+ 
+/* deco grid lines */
+.ad-deco {
+  position: absolute; bottom: 0; right: 0;
+  width: 100px; height: 100px;
+  opacity: .04;
+  background-image: linear-gradient(var(--green) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--green) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-radius: 0 0 24px 0;
+}
+ 
+/* ════════════════════════════
+   CADASTRO
+════════════════════════════ */
+#cadastro {
+  padding: 100px 0;
+  position: relative;
+}
+#cadastro::before {
+  content: '';
+  position: absolute; right: 0; top: 50%;
+  width: 600px; height: 600px;
+  background: radial-gradient(ellipse, rgba(61,220,92,.06) 0%, transparent 65%);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.cadastro-inner {
+  max-width: 480px; margin: 0 auto;
+  position: relative; z-index: 1;
+}
+.cadastro-form-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 44px 40px;
+  box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 60px rgba(61,220,92,.06);
+  position: relative; overflow: hidden;
+}
+.cadastro-form-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, var(--green) 40%, var(--green-mid) 60%, transparent 95%);
+}
+ 
+.cadastro-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px; font-weight: 800;
+  color: var(--white);
+  letter-spacing: -.5px;
+  margin-bottom: 6px;
+}
+.cadastro-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 32px; }
+ 
+.form-group { margin-bottom: 18px; }
+.form-label {
+  display: block;
+  font-size: 11px; font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .5px; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.input-wrap { position: relative; }
+.form-input {
+  width: 100%;
+  background: var(--card2);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.form-input::placeholder { color: var(--muted2); }
+.form-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-glow);
+}
+ 
+.eye-btn {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: var(--muted2); font-size: 18px;
+  transition: color .2s; padding: 0; line-height: 1;
+}
+.eye-btn:hover { color: var(--green); }
+ 
+/* custom checkbox */
+.checkbox-wrap {
+  display: flex; align-items: center; gap: 12px;
+  margin: 22px 0 26px; cursor: pointer;
+}
+.checkbox-wrap input { display: none; }
+.custom-check {
+  width: 20px; height: 20px; flex-shrink: 0;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--card2);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  font-size: 12px;
+  color: transparent;
+}
+.checkbox-wrap input:checked + .custom-check {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--black);
+  box-shadow: 0 0 12px rgba(61,220,92,.3);
+}
+.checkbox-text { font-size: 13px; color: var(--muted); }
+.checkbox-text a { color: var(--green); text-decoration: underline; }
+ 
+.btn-cadastro {
+  width: 100%;
+  background: var(--green);
+  color: var(--black);
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 15px;
+  padding: 16px;
+  border-radius: 14px; border: none; cursor: pointer;
+  transition: background .2s, transform .2s, box-shadow .2s;
+  box-shadow: 0 0 32px rgba(61,220,92,.28);
+  letter-spacing: .2px;
+}
+.btn-cadastro:hover {
+  background: #56f077;
+  transform: translateY(-2px);
+  box-shadow: 0 0 48px rgba(61,220,92,.4);
+}
+.btn-cadastro:active { transform: translateY(0); }
+ 
+/* shake animation for validation */
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+.shake { animation: shake .4s ease; }
+ 
+/* success state */
+.cadastro-success {
+  display: none;
+  flex-direction: column; align-items: center;
+  text-align: center; padding: 24px 0;
+}
+.success-icon {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: var(--green-glow);
+  border: 2px solid var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+  margin-bottom: 18px;
+  animation: pop-in .4s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes pop-in {
+  0%{transform:scale(.4);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+.success-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px; font-weight: 800; color: var(--white);
+  margin-bottom: 8px;
+}
+.success-sub { font-size: 14px; color: var(--muted); }
+ 
+.trust-badge {
+  margin-top: 18px;
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--card2);
+  border: 1px solid var(--border2);
+  border-radius: 12px; padding: 12px 14px;
+  font-size: 12px; color: var(--muted2); line-height: 1.5;
+}
+.trust-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+ 
+/* ════════════════════════════
+   FUNCIONALIDADES
+════════════════════════════ */
+#funcionalidades { padding: 100px 0 120px; }
+ 
+.feat-header { text-align: center; margin-bottom: 64px; }
+.section-title-main {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 800;
+  color: var(--white);
+  letter-spacing: -.8px;
+  margin-bottom: 14px;
+}
+.section-title-main .accent { color: var(--green); }
+.section-sub { font-size: 15px; color: var(--muted); max-width: 440px; margin: 0 auto; }
+ 
+.feat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.feat-card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 22px; padding: 30px;
+  display: flex; flex-direction: column; gap: 16px;
+  transition: border-color .3s, transform .35s, box-shadow .35s;
+}
+.feat-card:hover { border-color: var(--border); transform: translateY(-5px); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.feat-icon-wrap {
+  width: 48px; height: 48px; border-radius: 13px;
+  background: var(--green-glow);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.feat-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px; font-weight: 700; color: var(--white);
+  line-height: 1.2;
+}
+.feat-body { font-size: 14px; color: var(--muted); line-height: 1.7; }
+ 
+.feat-status {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--green); font-weight: 500;
+  margin-top: auto;
+}
+.feat-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+ 
+/* ════════════════════════════
+   FOOTER
+════════════════════════════ */
+footer {
+  border-top: 1px solid var(--border2);
+  padding: 40px 0;
+}
+.footer-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+}
+.footer-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 18px;
+  color: var(--white); letter-spacing: -.5px;
+}
+.footer-logo span { color: var(--green); }
+.footer-copy { font-size: 12px; color: var(--muted2); }
+.footer-links { display: flex; gap: 20px; }
+.footer-links a { font-size: 13px; color: var(--muted2); text-decoration: none; transition: color .2s; }
+.footer-links a:hover { color: var(--green); }
+ 
+/* ────────────────
+   RESPONSIVE
+──────────────── */
+@media (max-width: 900px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 50px; }
+  .float-badge.badge-1 { top: -10px; left: 0; }
+  .float-badge.badge-2 { bottom: 10px; right: 0; }
+  .qs-inner { grid-template-columns: 1fr; gap: 50px; }
+  .ai-grid { grid-template-columns: 1fr; }
+  .feat-grid { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+}
+@media (max-width: 600px) {
+  .container { padding: 0 20px; }
+  .nav-inner { gap: 12px; }
+  .cadastro-form-card { padding: 32px 24px; }
+  .qs-visual { grid-template-columns: 1fr; }
+  .qs-visual .stat-card:nth-child(1) { grid-column: auto; }
+}
+</style>
+</head>
+<body>
+ 
+<!-- ════ NAV ════ -->
+<nav>
+  <div class="container">
+    <div class="nav-inner">
+      <a href="#" class="nav-logo">Slick<span>Money</span></a>
+      <ul class="nav-links">
+        <li><a href="#quem-somos">Quem Somos</a></li>
+        <li><a href="#funcionalidades">Funcionalidades</a></li>
+        <li><a href="#slick-ai">Slick AI</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="#cadastro" class="btn-ghost">Entrar</a>
+        <a href="#cadastro" class="btn-primary">Criar Conta</a>
+      </div>
+    </div>
+  </div>
+</nav>
+ 
+<!-- ════ HERO ════ -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <!-- Left -->
+      <div>
+        <div class="hero-eyebrow">
+          <div class="hero-eyebrow-line"></div>
+          <div class="tag"><span class="tag-dot"></span> Powered by Slick AI</div>
+        </div>
+        <h1 class="hero-title">
+          O controle do seu dinheiro na velocidade de um <span class="accent">clique.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Conecte suas contas, acompanhe seus gastos automaticamente e deixe a Slick AI trabalhar para o seu bolso.
+        </p>
+        <div class="hero-actions">
+          <a href="#cadastro" class="btn-primary">
+            Começar Grátis
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="#slick-ai" class="btn-secondary">Conhecer a Slick AI</a>
+        </div>
+        <div class="hero-trust">
+          <span class="hero-trust-icon">🔒</span>
+          <span>Criptografia bancária • Open Finance certificado • 100% gratuito</span>
+        </div>
+      </div>
+ 
+      <!-- Dashboard preview -->
+      <div class="dashboard-frame">
+        <div class="dashboard-glow"></div>
+ 
+        <div class="float-badge badge-1">
+          <span class="badge-icon">📈</span>
+          <div>
+            <div class="badge-label">Economia este mês</div>
+            <div class="badge-value">+ R$ 342,00</div>
+          </div>
+        </div>
+ 
+        <div class="dashboard-card">
+          <div class="dashboard-topbar">
+            <div class="db-dot red"></div>
+            <div class="db-dot yellow"></div>
+            <div class="db-dot green"></div>
+            <div class="dashboard-url">
+              <span class="lock-icon">🔒</span>
+              app.slickmoney.com.br
+            </div>
+          </div>
+          <div class="dashboard-body">
+            <div class="mini-balance">
+              <div class="mini-balance-label">Saldo disponível</div>
+              <div class="mini-balance-amount">R$ 4.280,55</div>
+              <div class="mini-stats">
+                <div class="mini-stat">
+                  <div class="mini-stat-label">Entradas</div>
+                  <div class="mini-stat-val grn">+R$ 6.500</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="mini-stat-label">Saídas</div>
+                  <div class="mini-stat-val red">−R$ 2.219</div>
+                </div>
+              </div>
+            </div>
+ 
+            <div class="mini-chart-card">
+              <div class="mini-chart-header">
+                <span class="mini-chart-title">Gastos da semana</span>
+                <span class="mini-period">Maio 2025</span>
+              </div>
+              <div class="mini-bars">
+                <div class="mini-bar" style="height:35%"></div>
+                <div class="mini-bar" style="height:55%"></div>
+                <div class="mini-bar hi" style="height:80%"></div>
+                <div class="mini-bar" style="height:45%"></div>
+                <div class="mini-bar" style="height:60%"></div>
+                <div class="mini-bar" style="height:30%"></div>
+                <div class="mini-bar hi" style="height:70%"></div>
+              </div>
+            </div>
+ 
+            <div class="mini-tx">
+              <div class="mini-tx-item">
+                <div class="mini-tx-icon" style="background:rgba(244,180,77,.12)">🛒</div>
+                <div class="mini-tx-name">Supermercado</div>
+                <div class="mini-tx-amount red">−R$ 187</div>
+              </div>
+              <div class="mini-tx-item">
+                <div class="mini-tx-icon" style="background:rgba(61,220,92,.1)">💰</div>
+                <div class="mini-tx-name">Salário</div>
+                <div class="mini-tx-amount grn">+R$ 3.500</div>
+              </div>
+            </div>
+          </div>
+        </div>
+ 
+        <div class="float-badge badge-2">
+          <span class="badge-icon">🤖</span>
+          <div>
+            <div class="badge-label">Slick AI detectou</div>
+            <div class="badge-value">2 assinaturas esquecidas</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- ════ QUEM SOMOS ════ -->
+<section id="quem-somos">
+  <div class="container">
+    <div class="qs-inner">
+      <div class="reveal">
+        <div class="tag"><span class="tag-dot"></span> Nossa missão</div>
+        <h2 class="qs-section-title">Quem é a <span class="accent">SlickMoney?</span></h2>
+        <p class="qs-body">
+          A SlickMoney é uma plataforma de gestão financeira pessoal que simplifica o controle do seu dinheiro por meio de tecnologia de ponta. Esqueça as planilhas manuais — conectamos suas contas bancárias de forma segura via <strong style="color:var(--text)">Open Finance</strong>, centralizando tudo em um único painel inteligente.
+        </p>
+        <p class="qs-body">
+          Com a Slick AI como seu assistente financeiro dedicado, você recebe alertas proativos, previsões de gastos e recomendações personalizadas — tudo para que seu bolso trabalhe a seu favor.
+        </p>
+        <div class="qs-pills">
+          <div class="pill"><span class="pill-icon">🔒</span> Open Finance certificado</div>
+          <div class="pill"><span class="pill-icon">⚡</span> Sincronização em tempo real</div>
+          <div class="pill"><span class="pill-icon">🧠</span> IA personalizada</div>
+          <div class="pill"><span class="pill-icon">📊</span> Relatórios automáticos</div>
+        </div>
+      </div>
+ 
+      <div class="qs-visual reveal reveal-d1">
+        <div class="stat-card">
+          <div class="stat-number">+R$ 1.200</div>
+          <div class="stat-label">Economia média mensal dos nossos usuários</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">98%</div>
+          <div class="stat-label">Taxa de satisfação dos clientes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">3 min</div>
+          <div class="stat-label">Tempo médio para conectar sua primeira conta</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- ════ SLICK AI ════ -->
+<section id="slick-ai">
+  <div class="ai-bg"></div>
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="ai-header reveal">
+      <div class="tag" style="margin-bottom:20px"><span class="tag-dot"></span> Slick AI</div>
+      <h2 class="ai-title">Conheça a Slick AI:<br><span class="accent">Seu novo cérebro financeiro.</span></h2>
+      <p class="ai-subtitle">Três módulos de inteligência trabalhando juntos para transformar seu relacionamento com o dinheiro.</p>
+    </div>
+ 
+    <div class="ai-grid">
+      <!-- Card 1 -->
+      <div class="ad-card reveal reveal-d1">
+        <div class="ad-deco"></div>
+        <div class="ad-eyebrow">Anúncio 1 · Módulo Preditivo</div>
+        <div class="ad-icon-wrap">📉</div>
+        <h3 class="ad-title">Economia Preditiva</h3>
+        <p class="ad-body">
+          A Slick AI analisa seu histórico de gastos e projeta quanto você vai gastar até o fim do mês. Receba alertas inteligentes antes mesmo de ultrapassar seu orçamento — e não depois.
+        </p>
+        <div class="ad-tag">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M5 3v2.5l1.5 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Alertas em tempo real
+        </div>
+      </div>
+ 
+      <!-- Card 2 -->
+      <div class="ad-card reveal reveal-d2">
+        <div class="ad-deco"></div>
+        <div class="ad-eyebrow">Anúncio 2 · Módulo de Auditoria</div>
+        <div class="ad-icon-wrap">🔍</div>
+        <h3 class="ad-title">Caçadora de Desperdícios</h3>
+        <p class="ad-body">
+          Quantas assinaturas você paga e já esqueceu? A IA varre todos os seus lançamentos recorrentes, identifica cobranças desnecessárias e sugere cancelamentos para liberar seu dinheiro.
+        </p>
+        <div class="ad-tag">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M5 3v2.5l1.5 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Varredura automática
+        </div>
+      </div>
+ 
+      <!-- Card 3 -->
+      <div class="ad-card reveal reveal-d3">
+        <div class="ad-deco"></div>
+        <div class="ad-eyebrow">Anúncio 3 · Módulo de Metas</div>
+        <div class="ad-icon-wrap">🎯</div>
+        <h3 class="ad-title">Metas Inteligentes</h3>
+        <p class="ad-body">
+          Defina um objetivo — uma viagem, uma reserva, a entrada de um imóvel — e a IA recalcula automaticamente sua mesada diária para que você chegue lá no prazo, sem sacrificar o essencial.
+        </p>
+        <div class="ad-tag">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M5 3v2.5l1.5 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Planos adaptativos
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- ════ CADASTRO ════ -->
+<section id="cadastro">
+  <div class="container">
+    <div class="cadastro-inner reveal">
+ 
+      <div style="text-align:center;margin-bottom:36px">
+        <div class="tag"><span class="tag-dot"></span> Cadastro gratuito</div>
+        <p class="section-title-main" style="font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(22px,3vw,32px);color:var(--white);letter-spacing:-.8px;margin-bottom:10px">
+          Comece em <span class="accent">menos de 1 minuto</span>
+        </p>
+        <p style="font-size:14px;color:var(--muted)">Sem cartão de crédito. Sem compromisso.</p>
+      </div>
+ 
+      <div class="cadastro-form-card" id="formCard">
+ 
+        <!-- form state -->
+        <div id="formBody">
+          <p class="cadastro-title">Abra sua conta em menos de 1 minuto</p>
+          <p class="cadastro-subtitle">Junte-se a milhares de pessoas controlando seu dinheiro de verdade.</p>
+ 
+          <div class="form-group">
+            <label class="form-label" for="nome">Nome Completo</label>
+            <input class="form-input" id="nome" type="text" placeholder="Digite seu nome" autocomplete="off" />
+          </div>
+ 
+          <div class="form-group">
+            <label class="form-label" for="email">E-mail</label>
+            <input class="form-input" id="email" type="email" placeholder="seu@email.com" autocomplete="off" />
+          </div>
+ 
+          <div class="form-group">
+            <label class="form-label" for="senha">Criar Senha</label>
+            <div class="input-wrap">
+              <input class="form-input" id="senha" type="password" placeholder="Mínimo 8 caracteres" style="padding-right:48px" />
+              <button class="eye-btn" id="eyeBtn" type="button" aria-label="Mostrar senha">👁</button>
+            </div>
+          </div>
+ 
+          <label class="checkbox-wrap">
+            <input type="checkbox" id="termos" />
+            <div class="custom-check" id="customCheck">✓</div>
+            <span class="checkbox-text">Aceito os <a href="#">Termos de Uso</a> e a <a href="#">Política de Privacidade</a></span>
+          </label>
+ 
+          <button class="btn-cadastro" id="submitBtn" type="button">Criar Minha Conta Grátis</button>
+ 
+          <div class="trust-badge">
+            <span class="trust-icon">🔐</span>
+            <span>Cadastro 100% gratuito. Seus dados estão protegidos por criptografia de nível bancário.</span>
+          </div>
+        </div>
+ 
+        <!-- success state (hidden by default) -->
+        <div class="cadastro-success" id="successState">
+          <div class="success-icon">✅</div>
+          <div class="success-title">Conta criada com sucesso!</div>
+          <div class="success-sub">Bem-vindo(a) à SlickMoney. Seu novo cérebro financeiro já está te esperando. 🚀</div>
+        </div>
+ 
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- ════ FUNCIONALIDADES ════ -->
+<section id="funcionalidades">
+  <div class="container">
+    <div class="feat-header reveal">
+      <div class="tag"><span class="tag-dot"></span> O que você leva</div>
+      <h2 class="section-title-main">Funcionalidades <span class="accent">Práticas</span></h2>
+      <p class="section-sub">Tudo que você precisa para ter clareza financeira total, no mesmo lugar.</p>
+    </div>
+ 
+    <div class="feat-grid">
+      <div class="feat-card reveal reveal-d1">
+        <div class="feat-icon-wrap">🔗</div>
+        <h3 class="feat-title">Sincronização via Open Finance</h3>
+        <p class="feat-body">Conecte contas de múltiplos bancos de forma segura e automática. Seus saldos e extratos sempre atualizados, sem nenhum esforço manual.</p>
+        <div class="feat-status">
+          <div class="feat-dot"></div>
+          Conexão em tempo real
+        </div>
+      </div>
+ 
+      <div class="feat-card reveal reveal-d2">
+        <div class="feat-icon-wrap">📊</div>
+        <h3 class="feat-title">Gráficos Visuais de Gastos</h3>
+        <p class="feat-body">Visualize para onde cada centavo vai. Gráficos por categoria, tendências mensais e comparativos que revelam seus padrões de consumo de forma clara.</p>
+        <div class="feat-status">
+          <div class="feat-dot"></div>
+          Atualizado automaticamente
+        </div>
+      </div>
+ 
+      <div class="feat-card reveal reveal-d3">
+        <div class="feat-icon-wrap">📋</div>
+        <h3 class="feat-title">Relatórios Semanais</h3>
+        <p class="feat-body">Todo domingo, receba um resumo inteligente da sua semana financeira: gastos, economias, destaques e sugestões personalizadas da Slick AI.</p>
+        <div class="feat-status">
+          <div class="feat-dot"></div>
+          Todo domingo no seu e-mail
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+ 
+<!-- ════ FOOTER ════ -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo">Slick<span>Money</span></div>
+      <div class="footer-copy">© 2025 SlickMoney. Todos os direitos reservados.</div>
+      <div class="footer-links">
+        <a href="#">Privacidade</a>
+        <a href="#">Termos</a>
+        <a href="#">Contato</a>
+      </div>
+    </div>
+  </div>
+</footer>
+ 
+<script>
+/* ── Scroll reveal ── */
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+revealEls.forEach(el => io.observe(el));
+ 
+/* ── Eye toggle ── */
+const eyeBtn = document.getElementById('eyeBtn');
+const senhaInput = document.getElementById('senha');
+eyeBtn.addEventListener('click', () => {
+  const isPass = senhaInput.type === 'password';
+  senhaInput.type = isPass ? 'text' : 'password';
+  eyeBtn.textContent = isPass ? '🙈' : '👁';
+});
+ 
+/* ── Custom checkbox ── */
+const termosCheck = document.getElementById('termos');
+const customCheck = document.getElementById('customCheck');
+termosCheck.addEventListener('change', () => {
+  customCheck.style.background = termosCheck.checked ? 'var(--green)' : 'var(--card2)';
+  customCheck.style.borderColor = termosCheck.checked ? 'var(--green)' : 'var(--border)';
+  customCheck.style.color = termosCheck.checked ? 'var(--black)' : 'transparent';
+  customCheck.style.boxShadow = termosCheck.checked ? '0 0 12px rgba(61,220,92,.3)' : 'none';
+});
+ 
+/* ── Fake submit ── */
+const submitBtn = document.getElementById('submitBtn');
+const formCard  = document.getElementById('formCard');
+const formBody  = document.getElementById('formBody');
+const successState = document.getElementById('successState');
+ 
+submitBtn.addEventListener('click', () => {
+  const nome  = document.getElementById('nome').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const senha = document.getElementById('senha').value;
+  const terms = termosCheck.checked;
+ 
+  if (!nome || !email || !senha || !terms) {
+    formBody.classList.remove('shake');
+    void formBody.offsetWidth; // reflow
+    formBody.classList.add('shake');
+    return;
+  }
+ 
+  // simulate loading
+  submitBtn.textContent = 'Criando sua conta...';
+  submitBtn.style.opacity = '.7';
+  submitBtn.disabled = true;
+ 
+  setTimeout(() => {
+    formBody.style.display = 'none';
+    successState.style.display = 'flex';
+  }, 1200);
+});
+ 
+/* ── Smooth bar animation on scroll ── */
+const miniBarIO = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const bars = e.target.querySelectorAll('.mini-bar');
+      bars.forEach((b, i) => {
+        const target = b.style.height;
+        b.style.height = '0%';
+        setTimeout(() => { b.style.height = target; }, i * 60);
+      });
+      miniBarIO.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+const miniChart = document.querySelector('.mini-bars');
+if (miniChart) miniBarIO.observe(miniChart);
+</script>
+</body>
+</html>
